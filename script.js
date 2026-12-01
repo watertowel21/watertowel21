@@ -6,7 +6,10 @@
   const sample = document.querySelector('#sample-canvas');
   const ctx = output.getContext('2d');
   const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
-  const enableSound = document.querySelector('#enable-sound');
+  const runProgram = document.querySelector('#run-program');
+  const cover = document.querySelector('#cover');
+  const mainContent = document.querySelector('#main-content');
+  const systemLog = document.querySelector('#system-log');
   const retryVideo = document.querySelector('#retry-video');
   const mediaError = document.querySelector('#media-error');
   const sourceCode = document.querySelector('#source-code');
@@ -29,6 +32,18 @@
   let averageRenderMs = 0;
   let samples = 0;
   let frameGeneration = 0;
+  let started = false;
+
+  function log(message, warning = false) {
+    if (!started) return;
+    const line = document.createElement('div');
+    const marker = document.createElement('span');
+    marker.className = warning ? 'log-marker log-warning' : 'log-marker';
+    marker.textContent = warning ? '!' : '›';
+    line.append(marker, document.createTextNode(message));
+    systemLog.append(line);
+    while (systemLog.children.length > 3) systemLog.firstElementChild.remove();
+  }
 
   function sizeGrid() {
     if (!video.videoWidth || !video.videoHeight) return;
@@ -44,7 +59,7 @@
   }
 
   function renderFrame() {
-    if (failed || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !rows) return false;
+    if (!started || failed || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !rows) return false;
     try {
       sampleCtx.drawImage(video, 0, 0, columns, rows);
       const pixels = sampleCtx.getImageData(0, 0, columns, rows).data;
@@ -107,7 +122,7 @@
   }
 
   function scheduleFrame() {
-    if (document.hidden || video.paused || video.ended || failed || frameHandle !== null) return;
+    if (!started || document.hidden || video.paused || video.ended || failed || frameHandle !== null) return;
     const generation = frameGeneration;
     if (typeof video.requestVideoFrameCallback === 'function') {
       frameMethod = 'video';
@@ -134,60 +149,81 @@
     retryVideo.hidden = !canRetry;
   }
 
-  async function startAutoplay() {
-    try {
-      await video.play();
-    } catch (error) {
-      if (error.name !== 'NotAllowedError') {
-        showMediaError('영상을 재생하지 못했습니다. 영상 파일을 확인하고 다시 시도해 주세요.', true);
-        console.error(error);
-        return;
-      }
-      video.muted = true;
-      enableSound.hidden = false;
-      try { await video.play(); }
-      catch (mutedError) {
-        if (mutedError.name !== 'NotAllowedError') {
-          showMediaError('영상을 재생하지 못했습니다. 영상 파일을 확인하고 다시 시도해 주세요.', true);
-          console.error(mutedError);
-        }
-      }
-    }
+  function playbackFailed(error) {
+    if (!started) return;
+    showMediaError('영상을 시작하지 못했어요. 버튼을 눌러 다시 시도해 주세요.', true);
+    log('재생이 차단되어 다시 시도가 필요합니다.', true);
+    console.error(error);
   }
 
-  video.addEventListener('loadedmetadata', sizeGrid);
-  video.addEventListener('loadeddata', () => { mediaError.hidden = true; retryVideo.hidden = true; renderFrame(); });
+  function watchPlayback(request) {
+    if (!request || typeof request.then !== 'function') return;
+    request.then(() => {
+      mediaError.hidden = true;
+      retryVideo.hidden = true;
+    }).catch(playbackFailed);
+  }
+
+  runProgram.addEventListener('click', () => {
+    if (started) return;
+    started = true;
+    video.muted = false;
+    video.volume = 1;
+    video.loop = true;
+    if (failed) { failed = false; video.load(); }
+    let playback;
+    try { playback = video.play(); }
+    catch (error) { playbackFailed(error); }
+
+    mainContent.hidden = false;
+    mainContent.classList.add('is-active');
+    cover.classList.add('is-leaving');
+    cover.setAttribute('aria-hidden', 'true');
+    runProgram.disabled = true;
+    mainContent.focus({ preventScroll: true });
+    log(video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ? '영상 데이터 준비 완료' : '영상 데이터를 불러오는 중');
+    log('Canvas 렌더러 초기화 중');
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      sizeGrid();
+      renderFrame();
+      if (rows) log(`ASCII 격자 준비: ${columns} × ${rows}`);
+    }
+    watchPlayback(playback);
+    loadSource();
+  });
+
+  video.addEventListener('loadedmetadata', () => {
+    sizeGrid();
+    log(`영상 준비: ${video.videoWidth} × ${video.videoHeight}`);
+  });
+  video.addEventListener('loadeddata', () => {
+    if (!started) return;
+    renderFrame();
+  });
   video.addEventListener('seeked', () => { lastMediaTime = -1; nextFrameAt = 0; renderFrame(); });
   video.addEventListener('play', () => { nextFrameAt = 0; lastMediaTime = -1; scheduleFrame(); });
+  video.addEventListener('playing', () => log('영상 재생 및 ASCII 프레임 변환 중'));
   video.addEventListener('pause', stopFrames);
   video.addEventListener('error', () => {
     failed = true;
     stopFrames();
-    showMediaError('영상을 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.', true);
-  });
-  enableSound.addEventListener('click', async () => {
-    video.muted = false;
-    try {
-      await video.play();
-      enableSound.hidden = true;
-      mediaError.hidden = true;
-    } catch (error) {
-      video.muted = true;
-      enableSound.hidden = false;
-      showMediaError('소리를 재생하지 못했습니다. 기기의 소리 설정을 확인하고 다시 눌러 주세요.');
-      if (video.paused) video.play().catch(() => {});
-      console.error(error);
+    if (started) {
+      showMediaError('영상을 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.', true);
+      log('영상 로드 실패', true);
     }
   });
   retryVideo.addEventListener('click', () => {
     failed = false;
     mediaError.hidden = true;
     retryVideo.hidden = true;
-    enableSound.hidden = true;
     nextFrameAt = 0;
     lastMediaTime = -1;
-    video.load();
-    startAutoplay();
+    video.muted = false;
+    video.volume = 1;
+    video.loop = true;
+    if (video.error) video.load();
+    try { watchPlayback(video.play()); }
+    catch (error) { playbackFailed(error); }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopFrames();
@@ -259,18 +295,15 @@
         fragment.append(row);
       });
       sourceCode.replaceChildren(fragment);
+      log('변환 소스코드 로드 완료');
       startCodeScroll();
     } catch (error) {
       sourceCode.classList.add('source-error');
       sourceCode.textContent = '소스코드를 읽을 수 없습니다. 로컬 서버에서 페이지를 실행해 주세요.';
+      log('변환 소스코드 로드 실패', true);
       console.error(error);
     }
   }
 
-  if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-    sizeGrid();
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) renderFrame();
-  }
-  startAutoplay();
-  loadSource();
+  if (video.readyState >= HTMLMediaElement.HAVE_METADATA) sizeGrid();
 })();

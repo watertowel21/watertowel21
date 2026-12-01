@@ -6,12 +6,28 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="컬러 ASCII로 춤추는 모몽가">
   <title>모몽가의 작은 춤</title>
-  <link rel="stylesheet" href="./style.css?v=pages-1">
-  <script src="./script.js?v=pages-1" defer></script>
+  <link rel="stylesheet" href="./style.css?v=cover-1">
+  <script src="./script.js?v=cover-1" defer></script>
 </head>
 <body>
-  <main class="page">
+  <section id="cover" class="cover" aria-labelledby="cover-title">
+    <div class="cover-content">
+      <p class="cover-label"><span>●</span> SYSTEM MESSAGE</p>
+      <div class="envelope" aria-hidden="true"><span class="envelope-heart">♥</span><pre> .-----------------------.
+ |\                     /|
+ |  \                 /  |
+ |    \             /    |
+ |      \         /      |
+ |        \     /        |
+ '----------\ /----------'</pre></div>
+      <h1 id="cover-title">밑에 버튼 눌러보기~.</h1>
+      <button id="run-program" class="run-button" type="button"><span aria-hidden="true">▶</span> Run Program</button>
+    </div>
+  </section>
+  <main id="main-content" class="page" tabindex="-1" hidden>
+    <div id="system-log" class="system-log" aria-live="polite" aria-label="실행 상태"></div>
     <section class="dance" aria-label="모몽가의 컬러 ASCII 애니메이션">
+      <p class="speech">12월도 잘부탁해 사랑해 <span>❤️</span></p>
       <div class="stage">
         <div class="hearts" aria-hidden="true">
           <span class="heart heart-one">♥</span><span class="heart heart-two">♥</span><span class="heart heart-three">♥</span>
@@ -19,10 +35,8 @@
         </div>
         <canvas id="ascii-canvas" aria-label="춤추는 모몽가를 영상 픽셀에서 변환한 컬러 ASCII 애니메이션"></canvas>
       </div>
-      <p class="speech">12월도 잘부탁해 사랑해 <span>❤️</span></p>
-      <button id="enable-sound" class="sound-button" type="button" hidden>♪ 소리 켜기</button>
       <p id="media-error" class="media-error" role="status" hidden></p>
-      <button id="retry-video" class="sound-button" type="button" hidden>영상 다시 불러오기</button>
+      <button id="retry-video" class="sound-button" type="button" hidden>▶ 재생 다시 시도</button>
     </section>
     <section class="editor" aria-label="실제 ASCII 변환 소스코드">
       <div class="editor-bar"><span><span class="js-mark">JS</span> script.js</span><span class="editor-note">ASCII RENDERER</span></div>
