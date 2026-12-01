@@ -1,0 +1,26 @@
+# Local editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local credentials and temporary output
+.env
+.env.*
+.aws/
+.agents/
+.codex/
+.codex-video-tools/
+*.log
+*.tmp
+*.tmp.*
+
+# Local backups and assets from the earlier project
+/index.previous.html
+/Dec.cpp
+/ascii-subtitle-comparison.png
+/subtitle-removal-preview.png
+/assets/dance.before-intro-trim.mp4
+/assets/dance.mp4
+/assets/dance.webm
+/assets/momonga.jpg
+/assets/usagi.jpg

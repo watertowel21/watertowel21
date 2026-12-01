@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="컬러 ASCII로 춤추는 모몽가">
+  <title>모몽가의 작은 춤</title>
+  <link rel="stylesheet" href="./style.css?v=pages-1">
+  <script src="./script.js?v=pages-1" defer></script>
+</head>
+<body>
+  <main class="page">
+    <section class="dance" aria-label="모몽가의 컬러 ASCII 애니메이션">
+      <div class="stage">
+        <div class="hearts" aria-hidden="true">
+          <span class="heart heart-one">♥</span><span class="heart heart-two">♥</span><span class="heart heart-three">♥</span>
+          <span class="heart heart-four">♥</span><span class="heart heart-five">♥</span><span class="heart heart-six">♥</span>
+        </div>
+        <canvas id="ascii-canvas" aria-label="춤추는 모몽가를 영상 픽셀에서 변환한 컬러 ASCII 애니메이션"></canvas>
+      </div>
+      <p class="speech">12월도 잘부탁해 사랑해 <span>❤️</span></p>
+      <button id="enable-sound" class="sound-button" type="button" hidden>♪ 소리 켜기</button>
+      <p id="media-error" class="media-error" role="status" hidden></p>
+      <button id="retry-video" class="sound-button" type="button" hidden>영상 다시 불러오기</button>
+    </section>
+    <section class="editor" aria-label="실제 ASCII 변환 소스코드">
+      <div class="editor-bar"><span><span class="js-mark">JS</span> script.js</span><span class="editor-note">ASCII RENDERER</span></div>
+      <div id="code-viewport" class="code-viewport" tabindex="0" aria-label="JavaScript 소스코드"><div id="source-code" class="source-code"></div></div>
+    </section>
+  </main>
+  <video id="source-video" preload="auto" playsinline loop hidden>
+    <source src="./assets/dance.no-subtitles.webm?v=1" type='video/webm; codecs="vp8, vorbis"'>
+    <source src="./assets/dance.no-subtitles.mp4?v=1" type="video/mp4">
+  </video>
+  <canvas id="sample-canvas" hidden></canvas>
+</body>
+</html>
